@@ -9,7 +9,7 @@ import {
 } from "@/lib/lessonRecordings";
 
 /** Gravação do conteúdo da aula (falas e mensagens), com lista das aulas já gravadas. */
-export function LessonRecorder() {
+export function LessonRecorder({ embedded = false, onRecordingChange }: { embedded?: boolean; onRecordingChange?: (recording: boolean) => void } = {}) {
   const { messages: received, sentMessages, room, status, lessonEndedAt } = useClassroomConnection();
   // Falas enviadas pelo professor + mensagens recebidas dos alunos, na ordem do horário.
   const messages = useMemo(() => [...received, ...sentMessages].sort((a, b) => a.createdAt - b.createdAt), [received, sentMessages]);
@@ -22,6 +22,8 @@ export function LessonRecorder() {
   const folderRef = useRef<string | null>(null);
   folderRef.current = folder;
   const canSaveToFolder = supportsFolderSave();
+
+  useEffect(() => { onRecordingChange?.(!!recording); }, [!!recording]);
 
   useEffect(() => {
     getSavedFolder().then(saved => setFolder(saved?.name ?? null));
@@ -123,7 +125,7 @@ export function LessonRecorder() {
   return (
     <section className="lesson-recorder" aria-labelledby="lesson-recorder-title">
       <div className="lesson-recorder-heading">
-        <div>
+        <div className={embedded ? "sr-only" : undefined}>
           <p className="professor-section-label">Registro da aula</p>
           <h2 id="lesson-recorder-title">Gravar aula</h2>
         </div>
@@ -140,7 +142,7 @@ export function LessonRecorder() {
       <p className="lesson-recorder-note" role="status">
         {recording
           ? <><span className="lesson-recorder-dot" aria-hidden="true" /> Gravando: {recording.entries.length} registro{recording.entries.length === 1 ? "" : "s"} (falas e mensagens dos alunos).</>
-          : "Registra o texto da aula (suas falas e as mensagens dos alunos) com horário. Fica guardado só neste navegador. Avise a turma de que a aula está sendo gravada."}
+          : "Salva suas falas e as mensagens dos alunos, com horário, neste navegador. Avise a turma antes de gravar."}
       </p>
 
       {canSaveToFolder ? (

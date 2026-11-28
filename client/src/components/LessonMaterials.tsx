@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type DragEvent, type FormEvent } from "react";
 import { ArrowUpRight, Download, FileText, Link2, Paperclip, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useClassroomConnection } from "@/contexts/ClassroomContext";
@@ -13,12 +13,13 @@ const formatSize = (bytes: number) =>
 const formatTime = (timestamp: number) =>
   new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(timestamp));
 
-export function LessonMaterials({ role }: { role: "aluno" | "professor" }) {
+export function LessonMaterials({ role, embedded = false }: { role: "aluno" | "professor"; embedded?: boolean }) {
   const { status, lessonEndedAt, materials, materialStatus, roomSessionToken, shareLink, removeMaterial } = useClassroomConnection();
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
   const [fileStatus, setFileStatus] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const isProfessor = role === "professor";
@@ -49,6 +50,13 @@ export function LessonMaterials({ role }: { role: "aluno" | "professor" }) {
     }
   };
 
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragging(false);
+    if (!canShare || uploading) return;
+    void sendFile(event.dataTransfer.files?.[0]);
+  };
+
   const download = async (material: LessonMaterial) => {
     if (!roomSessionToken) { setFileStatus("Entre novamente na sala para baixar."); return; }
     setDownloading(material.id);
@@ -71,34 +79,36 @@ export function LessonMaterials({ role }: { role: "aluno" | "professor" }) {
   const note = fileStatus || materialStatus;
 
   return (
-    <section className="lesson-materials" aria-labelledby="lesson-materials-title">
-      <div className="lesson-materials-heading">
+    <section className="lesson-materials" aria-labelledby="lesson-materials-title" data-role={role} data-embedded={embedded}>
+      <div className={embedded ? "sr-only" : "lesson-materials-heading"}>
         <span className="lesson-materials-icon" aria-hidden="true"><Paperclip size={18} /></span>
-        <div>
-          <p className="professor-section-label">{isProfessor ? "Compartilhar com a sala" : "Do professor"}</p>
-          <h2 id="lesson-materials-title">Materiais da aula</h2>
-        </div>
+        <h2 id="lesson-materials-title">Materiais da aula</h2>
+        {!!materials.length && <span className="lesson-materials-count">{materials.length} {materials.length === 1 ? "item" : "itens"}</span>}
       </div>
 
       {isProfessor && (
         <div className="lesson-materials-forms">
           <form className="lesson-materials-link" onSubmit={submitLink}>
-            <label>
-              <span>Título (opcional)</span>
-              <input type="text" value={title} maxLength={120} onChange={event => setTitle(event.target.value)} placeholder="Ex.: Slides da aula" disabled={!canShare} />
-            </label>
-            <label>
+            <label className="lesson-materials-url">
               <span>Link</span>
               <input type="url" value={url} maxLength={2000} onChange={event => setUrl(event.target.value)} placeholder="https://" required disabled={!canShare} />
             </label>
-            <Button type="submit" variant="outline" disabled={!canShare || !url.trim()}><Link2 size={16} aria-hidden="true" /> Compartilhar link</Button>
+            <label className="lesson-materials-title">
+              <span>Nome <small>(opcional)</small></span>
+              <input type="text" value={title} maxLength={120} onChange={event => setTitle(event.target.value)} placeholder="Ex.: Slides da aula" disabled={!canShare} />
+            </label>
+            <Button type="submit" disabled={!canShare || !url.trim()}><Link2 size={16} aria-hidden="true" /> Adicionar</Button>
           </form>
-          <div className="lesson-materials-file">
+          <div className="lesson-materials-dropzone" data-dragging={dragging} data-disabled={!canShare || uploading}
+            onDragEnter={event => { event.preventDefault(); if (canShare && !uploading) setDragging(true); }}
+            onDragOver={event => event.preventDefault()}
+            onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
+            onDrop={handleDrop}>
             <input ref={fileInput} id="lesson-material-file" type="file" accept={ACCEPTED_FILES} className="sr-only" disabled={!canShare || uploading} onChange={event => sendFile(event.target.files?.[0])} />
-            <Button type="button" variant="outline" disabled={!canShare || uploading} onClick={() => fileInput.current?.click()}>
-              <Upload size={16} aria-hidden="true" /> {uploading ? "Enviando…" : "Anexar arquivo"}
-            </Button>
-            <p>PDF, Word, PowerPoint, Excel, OpenDocument, texto, CSV ou imagem, até 10 MB.</p>
+            <Upload size={17} aria-hidden="true" />
+            <span>{uploading ? "Enviando arquivo…" : "Arraste um arquivo aqui"}</span>
+            <small title="PDF, Office, OpenDocument, texto, CSV ou imagem">até 10 MB</small>
+            <Button type="button" variant="outline" size="sm" disabled={!canShare || uploading} onClick={() => fileInput.current?.click()}>Escolher arquivo</Button>
           </div>
         </div>
       )}
@@ -106,12 +116,12 @@ export function LessonMaterials({ role }: { role: "aluno" | "professor" }) {
       {materials.length ? (
         <ul className="lesson-materials-list" aria-label="Materiais compartilhados">
           {materials.map(material => (
-            <li key={material.id}>
+            <li key={material.id} data-kind={material.kind}>
               <span className="lesson-materials-kind" aria-hidden="true">{material.kind === "link" ? <Link2 size={16} /> : <FileText size={16} />}</span>
               <div>
                 <strong>{material.title}</strong>
                 <span>
-                  {material.kind === "link" ? new URL(material.url!).hostname : formatSize(material.size ?? 0)}
+                  {material.kind === "link" ? (() => { try { return new URL(material.url!).hostname; } catch { return "Link"; } })() : formatSize(material.size ?? 0)}
                   {" · "}{material.author}{" · "}<time dateTime={new Date(material.createdAt).toISOString()}>{formatTime(material.createdAt)}</time>
                 </span>
               </div>
@@ -135,12 +145,10 @@ export function LessonMaterials({ role }: { role: "aluno" | "professor" }) {
           ))}
         </ul>
       ) : (
-        <p className="lesson-materials-empty">{isProfessor ? "Links e arquivos que você compartilhar aparecem aqui e para os alunos da sala." : "Quando o professor compartilhar links ou arquivos, eles aparecem aqui."}</p>
+        <p className="lesson-materials-empty">Nenhum material compartilhado ainda.</p>
       )}
 
-      <p className="lesson-materials-note" role="status">
-        {note || "Os materiais ficam disponíveis enquanto houver alguém na sala e são apagados quando todos saem."}
-      </p>
+      <p className="lesson-materials-note" role="status">{note}</p>
     </section>
   );
 }

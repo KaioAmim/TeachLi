@@ -192,3 +192,118 @@
 .lesson-materials-open:hover { background: #f3f7fc; }
 .lesson-materials-open:focus-visible { outline: 3px solid #ffb678; outline-offset: 2px; }
 .lesson-materials-empty, .lesson-materials-note { margin: 12px 0 0; font-size: 0.88rem; color: #5b6676; }
+
+/* Ferramentas da aula do professor: abas (materiais, gravação, transcrição e futuras ferramentas). */
+.lesson-tools { margin-top: 24px; overflow: hidden; border: 1px solid #d8e1ed; border-radius: 14px; background: #fff; box-shadow: 0 10px 28px #15356608; }
+.lesson-tools-tabs { display: flex; gap: 4px; overflow-x: auto; padding: 8px 10px 0; border-bottom: 1px solid #e3e9f1; background: #f6f8fc; scrollbar-width: thin; }
+.lesson-tools-tabs [role="tab"] { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0; color: #5a6b82; background: transparent; font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer; }
+.lesson-tools-tabs [role="tab"]:hover { color: #153566; background: #edf2f9; }
+.lesson-tools-tabs [role="tab"][aria-selected="true"] { margin-bottom: -1px; border-color: #e3e9f1; color: #153566; background: #fff; }
+.lesson-tools-tabs [role="tab"][aria-selected="true"]::after { content: ""; position: absolute; inset: auto 14px 0; height: 3px; border-radius: 3px 3px 0 0; background: #f5822a; }
+.lesson-tools-tabs [role="tab"]:focus-visible { outline: 3px solid #ffb678; outline-offset: -3px; }
+.lesson-tools-badge { min-width: 20px; padding: 1px 6px; border-radius: 999px; color: #153566; background: #e3ebf6; font-size: .72rem; line-height: 1.5; text-align: center; }
+.lesson-tools-live { width: 8px; height: 8px; border-radius: 50%; background: #d93b3b; box-shadow: 0 0 0 3px #d93b3b22; animation: lesson-tools-pulse 1.6s ease-in-out infinite; }
+@keyframes lesson-tools-pulse { 50% { opacity: .45; } }
+.lesson-tools-panel { padding: 18px 20px 20px; }
+.lesson-tools-panel:focus-visible { outline: 3px solid #ffb678; outline-offset: -3px; }
+/* Dentro das abas, os blocos perdem a moldura própria: a aba já é o cartão. */
+.lesson-tools-panel .lesson-materials, .lesson-tools-panel .lesson-recorder { margin: 0; padding: 0; border: 0; box-shadow: none; background: transparent; }
+.lesson-tools-panel .professor-history-section { margin: 0; padding: 0; }
+.lesson-tools-panel .professor-history-heading { padding-bottom: 10px; }
+.lesson-tools-panel .professor-history-note { margin: 0; font-size: .78rem; }
+.lesson-tools-panel .professor-history { max-height: 320px; border-radius: 0 10px 10px 0; background: #f8fafd; }
+@media (max-width: 560px) {
+  .lesson-tools-tabs { padding-inline: 6px; }
+  .lesson-tools-tabs [role="tab"] { padding: 0 12px; font-size: .8rem; }
+  .lesson-tools-panel { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .lesson-tools-live { animation: none; } }
+
+/* Materiais: formulário compacto do professor e lista. */
+.lesson-materials-heading h2 { color: #153566; }
+.lesson-materials-count { margin-left: auto; padding: 4px 10px; border: 1px solid #dfe7f0; border-radius: 999px; color: #52647b; background: #f7f9fc; font-size: .76rem; font-weight: 600; }
+.lesson-materials-forms { gap: 10px; margin-top: 0; padding: 0; background: transparent; }
+.lesson-materials:not([data-embedded="true"]) .lesson-materials-forms { margin-top: 16px; }
+.lesson-materials-link { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+.lesson-materials-link label { font-size: .78rem; }
+.lesson-materials-link label small { color: #8995a5; font-weight: 400; }
+.lesson-materials-link > button { min-height: 40px; }
+.lesson-materials-dropzone { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 8px 8px 14px; border: 1px dashed #b8c8da; border-radius: 10px; color: #42658e; background: #f8fafd; transition: border-color .15s, background-color .15s; }
+.lesson-materials-dropzone > span { color: #34496a; font-size: .84rem; font-weight: 600; }
+.lesson-materials-dropzone > small { color: #7b889a; font-size: .76rem; }
+.lesson-materials-dropzone > button { margin-left: auto; }
+.lesson-materials-dropzone[data-dragging="true"] { border-color: #f5822a; background: #fff6ee; }
+.lesson-materials-dropzone[data-disabled="true"] { opacity: .6; }
+.lesson-materials-list li { background: #fff; transition: border-color .15s, box-shadow .15s; }
+.lesson-materials-list li:hover { border-color: #cbd8e7; box-shadow: 0 3px 12px #1535660a; }
+.lesson-materials-list li[data-kind="link"] .lesson-materials-kind { color: #24558d; background: #e8f0fb; }
+.lesson-materials-list li[data-kind="file"] .lesson-materials-kind { color: #347451; background: #e8f4ec; }
+.lesson-materials-empty { margin-top: 14px; color: #7b889a; font-size: .84rem; }
+.lesson-materials-note { margin-top: 10px; font-size: .8rem; }
+.lesson-materials-note:empty { display: none; }
+@media (max-width: 700px) {
+  .lesson-materials-link { grid-template-columns: minmax(0, 1fr); }
+  .lesson-materials-link > button { width: 100%; }
+  .lesson-materials-dropzone { flex-wrap: wrap; padding: 12px; }
+  .lesson-materials-dropzone > button { width: 100%; margin-left: 0; }
+}
+
+/* Gravação dentro da aba: sem título repetido, o botão fica à direita. */
+.lesson-tools-panel .lesson-recorder-heading { justify-content: flex-end; }
+
+/* Aluno: leitura contínua da fala do professor. */
+.professor-transcript { display: flex; flex-direction: column; min-width: 0; }
+.professor-transcript-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-bottom: 12px; }
+.professor-transcript-icon { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 10px; color: #153566; background: #edf3fa; }
+.professor-transcript-heading h2 { color: #153566; font-size: 1rem; font-weight: 650; }
+.professor-transcript-state { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; color: #5a6b82; background: #eef2f7; font-size: .74rem; font-weight: 600; }
+.professor-transcript-state > i { width: 7px; height: 7px; border-radius: 50%; background: #9aa7b8; }
+.professor-transcript-state[data-live="true"] { color: #8f2f2f; background: #fdecec; }
+.professor-transcript-state[data-live="true"] > i { background: #d93b3b; animation: lesson-tools-pulse 1.6s ease-in-out infinite; }
+.professor-transcript-font { display: inline-flex; margin-left: auto; overflow: hidden; border: 1px solid #d8e1ed; border-radius: 8px; }
+.professor-transcript-font button { display: grid; width: 38px; height: 34px; place-items: center; border: 0; color: #153566; background: #fff; cursor: pointer; }
+.professor-transcript-font button + button { border-left: 1px solid #d8e1ed; }
+.professor-transcript-font button:hover:not(:disabled) { background: #edf3fa; }
+.professor-transcript-font button:disabled { color: #b4bfcd; cursor: default; }
+.professor-transcript-font button:focus-visible { outline: 3px solid #ffb678; outline-offset: -3px; }
+.professor-transcript-body { position: relative; }
+.professor-transcript-scroll { display: grid; align-content: start; gap: 14px; max-height: 360px; min-height: 160px; overflow-y: auto; padding: 18px 20px; border: 1px solid #dfe6ef; border-radius: 12px; background: #fbfcfe; overflow-wrap: anywhere; scroll-padding-block: 18px; }
+.professor-transcript-scroll:focus-visible { outline: 3px solid #ffb678; outline-offset: 2px; }
+.professor-transcript-scroll > p { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; color: #4a5571; font-size: 1rem; line-height: 1.7; }
+.professor-transcript-scroll > p > time { padding-top: .3em; color: #8a95a8; font-size: .72rem; font-variant-numeric: tabular-nums; line-height: 1.4; }
+.professor-transcript-scroll > p[data-latest="true"] { margin-left: -12px; padding: 10px 12px; border-left: 3px solid #f5822a; border-radius: 0 10px 10px 0; color: #1d2a44; background: #fff; box-shadow: 0 4px 14px #1535660d; font-weight: 500; }
+.professor-transcript-scroll[data-size="grande"] > p { font-size: 1.2rem; }
+.professor-transcript-scroll[data-size="maior"] > p { font-size: 1.45rem; line-height: 1.6; }
+.professor-transcript-scroll .classroom-empty { min-height: 120px; }
+.professor-transcript-jump { position: absolute; bottom: 12px; left: 50%; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px; color: #fff; background: #153566; box-shadow: 0 6px 18px #15356633; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; transform: translateX(-50%); }
+.professor-transcript-jump:hover { background: #234a7f; }
+.professor-transcript-jump:focus-visible { outline: 3px solid #ffb678; outline-offset: 2px; }
+@media (max-width: 560px) {
+  .professor-transcript-scroll { padding: 14px; }
+  .professor-transcript-scroll > p { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .professor-transcript-scroll > p[data-latest="true"] { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .professor-transcript-state[data-live="true"] > i { animation: none; } }
+
+/* Identificação visual das abas: materiais, gravação e transcrição. */
+.lesson-tools-tabs [role="tab"][aria-selected="true"]::after { background: #7654a5; }
+.lesson-tools-tabs [role="tab"]:nth-child(1)[aria-selected="true"] { color: #5d4085; background: #f4eff9; }
+.lesson-tools-tabs [role="tab"]:nth-child(2)[aria-selected="true"] { color: #8f5417; background: #fff5e9; }
+.lesson-tools-tabs [role="tab"]:nth-child(2)[aria-selected="true"]::after { background: #c67a28; }
+.lesson-tools-tabs [role="tab"]:nth-child(3)[aria-selected="true"] { color: #286b72; background: #edf7f7; }
+.lesson-tools-tabs [role="tab"]:nth-child(3)[aria-selected="true"]::after { background: #367b83; }
+.lesson-tools-tabs [role="tab"]:nth-child(1) svg { color: #7654a5; }
+.lesson-tools-tabs [role="tab"]:nth-child(2) svg { color: #c67a28; }
+.lesson-tools-tabs [role="tab"]:nth-child(3) svg { color: #367b83; }
+.lesson-tools-panel:has(.lesson-materials) { background: linear-gradient(120deg, #fbf9fd, #fff 42%); }
+.lesson-tools-panel:has(.lesson-recorder) { background: linear-gradient(120deg, #fffbf6, #fff 42%); }
+.lesson-tools-panel:has(.professor-history-section) { background: linear-gradient(120deg, #f3f9f9, #fff 42%); }
+.lesson-tools-panel .professor-history { border-left: 3px solid #367b83; background: #f1f8f8; }
+.lesson-tools-panel .professor-history-heading { border-bottom-color: #d7e9e9; }
+.lesson-tools-panel .professor-clear { color: #367b83; }
+.lesson-tools-tabs { overflow: visible; flex-wrap: wrap; background: #e8f0fb; scrollbar-width: none; }
+.lesson-tools-tabs [role="tab"] { flex: 0 1 auto; }
+.lesson-tools-tabs [role="tab"] { color: #35577e; }
+.lesson-tools-tabs [role="tab"]:hover { color: #153566; background: #dce8f7; }
+.lesson-tools-tabs [role="tab"][aria-selected="true"] { border-color: #cbd9ea; color: #153566; background: #fff; }
+.lesson-tools-tabs [role="tab"][aria-selected="true"]::after { background: #2f639f; }
