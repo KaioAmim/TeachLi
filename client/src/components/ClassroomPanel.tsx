@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { logoutMicrosoftSession } from "@/lib/microsoftAuth";
 import { useLocation } from 'wouter';
 import { GraduationCap, MapPin, MessageSquareText, Volume2 } from 'lucide-react';
@@ -9,7 +9,12 @@ export function ClassroomPanel({ compact = false, embedded = false, showAutoSpea
   const { room, status, error, professor, students, messages, sendStatus, leave, autoSpeak, setAutoSpeak } = useClassroomConnection();
   const [logoutError, setLogoutError] = useState("");
   const [, navigate] = useLocation();
-  const newestFirst = [...messages].reverse();
+  const messagesRef = useRef<HTMLDivElement>(null);
+  const followLatestRef = useRef(true);
+  const displayMessages = [...messages].sort((a, b) => a.createdAt - b.createdAt);
+  useEffect(() => {
+    if (followLatestRef.current && messagesRef.current) messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
+  }, [messages.length]);
   const formatTime = (timestamp: number) => new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(timestamp));
   const changeRoom = () => { leave(); navigate('/salas'); };
   const logout = async () => {
@@ -23,12 +28,15 @@ export function ClassroomPanel({ compact = false, embedded = false, showAutoSpea
     {error && <p className="room-error" role="alert">{error}</p>}
     <div className="classroom-inbox">
       <div className="classroom-inbox-heading">
-        <div><span className="classroom-inbox-icon"><MessageSquareText size={18} aria-hidden="true" /></span><div><h2>Mensagens da sala</h2><p>As mensagens novas aparecem primeiro.</p></div></div>
+        <div><span className="classroom-inbox-icon"><MessageSquareText size={18} aria-hidden="true" /></span><div><h2>Mensagens da sala</h2><p>Em ordem de chegada.</p></div></div>
         <div className="classroom-heading-actions"><span className="classroom-message-count">{messages.length} {messages.length === 1 ? 'mensagem' : 'mensagens'}</span></div>
       </div>
-      <div className="classroom-messages" role="log" aria-label="Mensagens recebidas, mais recentes primeiro" aria-live="polite" aria-relevant="additions" tabIndex={0}>
+      <div ref={messagesRef} className="classroom-messages" role="log" aria-label="Mensagens da sala em ordem cronológica" aria-live="polite" aria-relevant="additions text" tabIndex={0} onScroll={event => {
+        const element = event.currentTarget;
+        followLatestRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 48;
+      }}>
       {!messages.length && <div className="classroom-empty"><GraduationCap size={22} aria-hidden="true" /><p>Quando alguém enviar uma mensagem nesta sala, ela aparecerá aqui.</p></div>}
-      {newestFirst.map(message => <article key={message.id} data-role={message.role}>
+      {displayMessages.map(message => <article key={message.id} data-role={message.role}>
         <div className="classroom-message-meta"><strong>{message.author}</strong><span>{message.role === 'professor' ? 'Professor' : 'Aluno'}</span><time dateTime={new Date(message.createdAt).toISOString()}>{formatTime(message.createdAt)}</time></div><p>{message.text}</p>
         {message.role === 'aluno' && <Button variant="ghost" onClick={() => {
           if (!('speechSynthesis' in window)) return;

@@ -3,10 +3,11 @@ import { useClassroomConnection } from "@/contexts/ClassroomContext";
 import { RoomStatus, WorkspaceHeading } from "@/components/AppShell";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Mic, MicOff, Languages, Trash2, ArrowUpRight, Check } from "lucide-react";
+import { Mic, MicOff, Languages, Trash2, ArrowUpRight, Check, Paperclip, Circle, ScrollText } from "lucide-react";
 import { toast } from "sonner";
 import { FinishLessonControl } from "@/components/LessonControls";
 import { LessonRecorder } from "@/components/LessonRecorder";
+import { LessonToolTabs } from "@/components/LessonToolTabs";
 import { LessonMaterials } from "@/components/LessonMaterials";
 
 /** Silêncio, em ms, que encerra um trecho de fala e dispara o envio do texto acumulado (1000–1500 ms). */
@@ -24,6 +25,7 @@ export default function ProfessorMode() {
   const [transcript, setTranscript] = useState("");
   const [currentSentence, setCurrentSentence] = useState("");
   const [sentNotice, setSentNotice] = useState(false);
+  const [isLessonRecording, setIsLessonRecording] = useState(false);
 
   // Texto ainda não entregue: trechos finais + o parcial atual. Só é limpo quando o envio é aceito.
   const pendingFinalRef = useRef("");
@@ -244,20 +246,23 @@ export default function ProfessorMode() {
           <ClassroomPanel compact embedded showAutoSpeak />
         </section>
 
-        <LessonMaterials role="professor" />
-
-        <LessonRecorder />
-
-        <section className="professor-history-section" role="region" aria-labelledby="history-title">
-          <div className="professor-history-heading">
-            <div><p className="professor-section-label">Nesta sessão</p><h2 id="history-title">Transcrição anterior</h2></div>
-            <Button variant="ghost" className="professor-clear" onClick={clearTranscript} disabled={!transcript && !currentSentence}><Trash2 size={16} aria-hidden="true" /> Limpar</Button>
-          </div>
-          <div className="professor-history" tabIndex={transcript ? 0 : undefined} aria-label="Histórico de transcrição">
-            <p className={transcript ? undefined : "professor-placeholder"}>{transcript || "As frases reconhecidas nesta sessão aparecerão aqui."}</p>
-          </div>
-          <p className="professor-history-note">O histórico é apagado quando você inicia uma nova gravação.</p>
-        </section>
+        {/* Ferramentas da aula em abas. Para uma ferramenta nova, inclua um item em `tools`. */}
+        <LessonToolTabs tools={[
+          { id: "materiais", label: "Materiais", icon: Paperclip, badge: classroom.materials.length, content: <LessonMaterials role="professor" embedded /> },
+          { id: "gravacao", label: "Gravar aula", icon: Circle, live: isLessonRecording, content: <LessonRecorder embedded onRecordingChange={setIsLessonRecording} /> },
+          { id: "transcricao", label: "Transcrição", icon: ScrollText, content: (
+            <section className="professor-history-section" aria-labelledby="history-title">
+              <div className="professor-history-heading">
+                <h2 id="history-title" className="sr-only">Transcrição anterior</h2>
+                <p className="professor-history-note">Apagada ao ativar o microfone de novo.</p>
+                <Button variant="ghost" className="professor-clear" onClick={clearTranscript} disabled={!transcript && !currentSentence}><Trash2 size={16} aria-hidden="true" /> Limpar</Button>
+              </div>
+              <div className="professor-history" tabIndex={transcript ? 0 : undefined} aria-label="Histórico de transcrição">
+                <p className={transcript ? undefined : "professor-placeholder"}>{transcript || "As frases desta sessão aparecem aqui."}</p>
+              </div>
+            </section>
+          ) },
+        ]} />
         <aside className="professor-libras-note"><Languages size={17} aria-hidden="true" /><span>Apoio em Libras: selecione uma frase e use o avatar VLibras no canto da tela.</span><a href="https://www.vlibras.gov.br" target="_blank" rel="noopener noreferrer">Conheça o VLibras<ArrowUpRight size={14} aria-hidden="true" /></a></aside>
       </main>
     </div>

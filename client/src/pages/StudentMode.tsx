@@ -1,4 +1,4 @@
-import { ClassroomPanel } from "@/components/ClassroomPanel";
+import { ProfessorTranscript } from "@/components/ProfessorTranscript";
 import { useClassroomConnection } from "@/contexts/ClassroomContext";
 import { RoomStatus, WorkspaceHeading } from "@/components/AppShell";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -628,10 +628,9 @@ export default function StudentMode() {
 
       <main id="conteudo" tabIndex={-1} className="container workspace-content">
         <StudentLessonSummary />
-        <LessonMaterials role="aluno" />
         <div className="student-studio">
-          {/* Mensagens da sala no topo: o aluno lê o que chegou antes de compor a resposta. */}
-          <ClassroomPanel compact embedded />
+          {/* Fala do professor no topo: o aluno lê o que chegou antes de compor a resposta. */}
+          <ProfessorTranscript />
           <section className="student-camera-workspace" aria-labelledby="camera-title">
             <div className="student-section-heading">
               <div>
@@ -819,7 +818,6 @@ export default function StudentMode() {
             </div>
           </section>
         </div>
-
         <details className="student-guidance">
           <summary><Lightbulb size={18} aria-hidden="true" /><span>Dicas para o reconhecimento</span><ChevronDown size={17} aria-hidden="true" /></summary>
           <div className="student-guidance-tips">
@@ -830,6 +828,8 @@ export default function StudentMode() {
           </div>
           <p className="student-limit-note">O modelo experimental inclui A a Z. H, J, K, X e Z são reconhecidos pela posição da mão, sem validar o movimento completo. Ç ainda não está incluído. Não traduz Libras completa.</p>
         </details>
+        {/* Materiais no fim: são consultados de vez em quando, não durante toda a aula. */}
+        <LessonMaterials role="aluno" />
       </main>
 
     </div>
