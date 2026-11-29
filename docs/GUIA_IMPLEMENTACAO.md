@@ -99,7 +99,9 @@ documentada. WebSocket conectado não comprova conexão de mídia.
 - [ ] Fila de reprodução sem sobreposição, com pausar, repetir e descartar.
 - [ ] Diferenciar encaminhamento, leitura e reprodução na interface/protocolo.
 - [ ] Definir receptor da caixa de som e experiência dos participantes remotos.
-- [ ] Escolha de voz `pt-BR`, velocidade, tom, teste e preferências locais.
+- [x] Escolha entre seis vozes pt-BR humanizadas (Cartesia; três femininas, três masculinas) pelo aluno, com teste,
+  válida na sessão (aba) e enviada com cada mensagem; reserva na voz do navegador.
+- [ ] Velocidade, tom e preferências que persistam entre sessões.
 - [ ] Garantir que reconectar não reproduza mensagens já ouvidas.
 
 Aceite final: texto confirmado chega ao receptor correto, permanece legível com

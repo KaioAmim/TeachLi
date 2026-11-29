@@ -3,10 +3,12 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { flushSync } from 'react-dom';
 import { CLASSROOM_WS_URL, type LessonMaterial } from '@/lib/classroomApi';
 import { loadMicrosoftSession } from '@/lib/microsoftAuth';
+import { isStudentVoice, readVoicePreference, saveVoicePreference, speakText, stopSpeech, warmUpVoices, type StudentVoice } from '@/lib/voicePreference';
 
 // `capacity` e `students` vêm da lista de salas (lotação atual); o join só precisa de id e nome.
 export interface Room { id: string; name: string; capacity?: number; students?: number }
-export interface RoomMessage { id: string; text: string; author: string; role: 'aluno' | 'professor'; createdAt: number }
+// `voice` é a voz escolhida pelo aluno para a leitura da mensagem no dispositivo do professor.
+export interface RoomMessage { id: string; text: string; author: string; role: 'aluno' | 'professor'; createdAt: number; voice?: StudentVoice }
 export interface Peer { id: string; role: 'aluno' | 'professor' }
 export type SignalHandler = (from: string, data: Record<string, unknown>) => void;
 type Status = 'idle' | 'connecting' | 'connected' | 'disconnected';
@@ -15,6 +17,7 @@ interface ClassroomState {
   messages: RoomMessage[]; sentMessages: RoomMessage[]; lessonCaptions: RoomMessage[]; lessonEndedAt: number | null; roomSessionToken: string | null; sendStatus: string; selfId: string; peers: Peer[];
   materials: LessonMaterial[]; materialStatus: string; shareLink: (title: string, url: string) => boolean; removeMaterial: (id: string) => boolean;
   autoSpeak: boolean; setAutoSpeak: (enabled: boolean) => void;
+  voice: StudentVoice; setVoice: (voice: StudentVoice) => void;
   sendSignal: (to: string, data: Record<string, unknown>) => boolean; onSignal: (handler: SignalHandler) => () => void;
   join: (room: Room) => Promise<void>; leave: () => void; send: (text: string) => boolean; endLesson: () => boolean;
 }
@@ -55,6 +58,9 @@ export function ClassroomProvider({ children }: { children: ReactNode }) {
   const [selfId, setSelfId] = useState('');
   const [peers, setPeers] = useState<Peer[]>([]);
   const [autoSpeak, setAutoSpeak] = useState(false);
+  const [voice, setVoiceState] = useState<StudentVoice>(readVoicePreference);
+  const setVoice = useCallback((next: StudentVoice) => { setVoiceState(next); saveVoicePreference(next); }, []);
+  useEffect(() => { warmUpVoices(); }, []);
   const [materials, setMaterials] = useState<LessonMaterial[]>([]);
   const [materialStatus, setMaterialStatus] = useState('');
   const spokenMessageIds = useRef(new Set<string>());
@@ -66,7 +72,7 @@ export function ClassroomProvider({ children }: { children: ReactNode }) {
   const leave = useCallback(() => {
     socket.current?.close(); socket.current = null; clearPending();
     setRoom(null); setStatus('idle'); setError(''); setMessages([]); setSentMessages([]); setLessonCaptions([]); setLessonEndedAt(null); setRoomSessionToken(null); setSendStatus(''); setProfessor(false); setStudents(0); setSelfId(''); setPeers([]); setAutoSpeak(false); setMaterials([]); setMaterialStatus('');
-    window.speechSynthesis?.cancel();
+    stopSpeech();
   }, []);
   useEffect(() => {
     if (!["/aluno", "/professor", "/aluno/treinar", "/professor/treinar", "/ead"].includes(location)) leave();
@@ -74,16 +80,13 @@ export function ClassroomProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!autoSpeak) {
       messages.filter(message => message.role === 'aluno').forEach(message => spokenMessageIds.current.add(message.id));
-      window.speechSynthesis?.cancel();
+      stopSpeech();
       return;
     }
-    if (!("speechSynthesis" in window)) return;
     for (const message of messages) {
       if (message.role !== 'aluno' || spokenMessageIds.current.has(message.id)) continue;
       spokenMessageIds.current.add(message.id);
-      const utterance = new SpeechSynthesisUtterance(message.text);
-      utterance.lang = 'pt-BR';
-      window.speechSynthesis.speak(utterance);
+      speakText(message.text, message.voice, { interrupt: false });
     }
   }, [autoSpeak, messages]);
   useEffect(() => () => { socket.current?.close(); socket.current = null; clearPending(); }, []);
@@ -129,6 +132,7 @@ export function ClassroomProvider({ children }: { children: ReactNode }) {
       }
       else if (data.type === 'material.rejected') setMaterialStatus(typeof data.message === 'string' ? data.message : 'Não foi possível compartilhar o material.');
       else if (data.type === 'student.message' || data.type === 'caption.final') {
+        if (!isStudentVoice(data.voice)) delete data.voice;
         setMessages(previous => [...previous, data].slice(-500));
         if (data.type === 'caption.final' && data.role === 'professor' && typeof data.text === 'string') {
           setLessonCaptions(previous => keepLessonCaption(previous, data));
@@ -151,7 +155,7 @@ export function ClassroomProvider({ children }: { children: ReactNode }) {
       if (socket.current !== ws) return;
       clearPending(); setStatus('disconnected'); setProfessor(false); setStudents(0); setPeers([]);
       setError(failure || 'Conexão encerrada. Entre novamente na sala para continuar.');
-      setSendStatus(''); window.speechSynthesis?.cancel();
+      setSendStatus(''); stopSpeech();
     };
   }), [leave]);
   const send = useCallback((text: string) => {
@@ -159,12 +163,12 @@ export function ClassroomProvider({ children }: { children: ReactNode }) {
     if (lessonEndedAt !== null) { setSendStatus('A aula foi finalizada pelo professor.'); return false; }
     if (status !== 'connected' || socket.current?.readyState !== WebSocket.OPEN) { setSendStatus('Entre novamente na sala para enviar.'); return false; }
     const id = crypto.randomUUID();
-    socket.current.send(JSON.stringify({ type: role.current === 'aluno' ? 'student.message' : 'caption.final', id, text }));
+    socket.current.send(JSON.stringify(role.current === 'aluno' ? { type: 'student.message', id, text, voice } : { type: 'caption.final', id, text }));
     setSendStatus('Enviando…');
     if (role.current === 'professor') setSentMessages(previous => [...previous, { id, text: text.trim(), author: 'Professor', role: 'professor' as const, createdAt: Date.now() }].slice(-MAX_SENT_MESSAGES));
     pending.current.set(id, setTimeout(() => { pending.current.delete(id); setSendStatus('Sem confirmação de envio. Confira com o destinatário antes de reenviar.'); }, 8000));
     return true;
-  }, [status, lessonEndedAt]);
+  }, [status, lessonEndedAt, voice]);
   const endLesson = useCallback(() => {
     if (role.current !== 'professor' || status !== 'connected' || socket.current?.readyState !== WebSocket.OPEN || lessonEndedAt !== null) return false;
     socket.current.send(JSON.stringify({ type: 'lesson.end' }));
@@ -187,7 +191,7 @@ export function ClassroomProvider({ children }: { children: ReactNode }) {
     socket.current.send(JSON.stringify({ type: 'signal', to, data })); return true;
   }, []);
   const onSignal = useCallback((handler: SignalHandler) => { signalHandlers.current.add(handler); return () => { signalHandlers.current.delete(handler); }; }, []);
-  return <Context.Provider value={{ room, status, error, professor, students, messages, sentMessages, lessonCaptions, lessonEndedAt, roomSessionToken, sendStatus, selfId, peers, materials, materialStatus, shareLink, removeMaterial, autoSpeak, setAutoSpeak, sendSignal, onSignal, join, leave, send, endLesson }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ room, status, error, professor, students, messages, sentMessages, lessonCaptions, lessonEndedAt, roomSessionToken, sendStatus, selfId, peers, materials, materialStatus, shareLink, removeMaterial, autoSpeak, setAutoSpeak, voice, setVoice, sendSignal, onSignal, join, leave, send, endLesson }}>{children}</Context.Provider>;
 }
 export function useClassroomConnection() {
   const context = useContext(Context);

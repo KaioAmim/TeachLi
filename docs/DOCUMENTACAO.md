@@ -349,7 +349,13 @@ gravações por sinalizador antes da validação e avaliar os rótulos e resulta
 No texto digitado, Enter envia ao professor e Shift+Enter insere linha. Mensagens compostas por gestos
 seguem automaticamente após a pausa (seção 5.1). Os botões de ouvir usam a síntese de voz do
 dispositivo, sempre por ação do usuário; o professor ouve cada mensagem manualmente, sem fila
-compartilhada. Ao iniciar a gravação, as frases finais da transcrição vão aos alunos; parciais ficam
+compartilhada. Na tela do aluno, a engrenagem ao lado do status da sala escolhe a voz das mensagens: Lorena, Helena ou
+Isabella (femininas) e Felipe, Rafael ou Heitor (masculinas), com botão de teste. A escolha vale até fechar a aba
+(`sessionStorage`) e segue em cada `student.message` (campo `voice`, aceito pelo servidor só com esses ids). Ao ouvir,
+o cliente pede o áudio a `POST /tts` (sessão obrigatória, limite de 60 leituras a cada 10 min por conta, cache em
+memória por voz e texto), que usa as vozes pt-BR nativas da Cartesia com `CARTESIA_API_KEY`. As falas tocam uma por
+vez. Sem a chave ou com o serviço fora do ar, a leitura usa a voz do navegador do mesmo gênero. O texto lido é
+enviado à Cartesia (EUA): avaliar na revisão de LGPD antes de usar com alunos. Ao iniciar a gravação, as frases finais da transcrição vão aos alunos; parciais ficam
 locais. Não há confirmação de leitura.
 
 VLibras é um widget externo disponível em todas as telas, para traduzir texto selecionado. Não há API própria

@@ -28,6 +28,7 @@ import { translateWithVLibras } from "@/components/VLibrasWidget";
 import { getGlossPhraseSuggestion, loadVLibrasBD, type LibrasCorpusEntry } from "@/lib/librasDatasetImporter";
 import { StudentLessonSummary } from "@/components/LessonControls";
 import { LessonMaterials } from "@/components/LessonMaterials";
+import { VoicePreferenceControl } from "@/components/VoicePreferenceControl";
 
 interface RecognitionResult {
   gesture: string;
@@ -124,14 +125,12 @@ export default function StudentMode() {
   const {
     hasModel,
     labels: modelLabels,
-    source: modelSource,
     isLoading: isClassifierLoading,
     predict: predictGesture,
   } = useGestureClassifier();
   const {
     hasModel: hasDynamicModel,
     labels: dynamicLabels,
-    sources: dynamicSources,
     isLoading: isDynamicClassifierLoading,
     predict: predictDynamicGesture,
   } = useDynamicGestureClassifier();
@@ -623,6 +622,7 @@ export default function StudentMode() {
       >
         <div className="student-heading-actions">
           <RoomStatus />
+          <VoicePreferenceControl />
         </div>
       </WorkspaceHeading>
 
@@ -636,7 +636,6 @@ export default function StudentMode() {
               <div>
                 <p className="student-section-label">Pela câmera</p>
                 <h2 id="camera-title">Reconhecimento de gestos</h2>
-                <p>Enquadre sua mão: os gestos reconhecidos entram sozinhos na mensagem.</p>
               </div>
               <span className="student-experiment">Experimental</span>
             </div>
@@ -716,7 +715,7 @@ export default function StudentMode() {
                 ) : currentGesture && confirmProgress > 0 && confirmProgress < 100 ? (
                   <span>Confirmando… mantenha o gesto</span>
                 ) : (
-                  <span>Os gestos estáveis entram sozinhos na mensagem. Solte o gesto para repetir a mesma letra.</span>
+                  <span>Aguardando gesto</span>
                 )}
                 <div className="student-confidence-track" role="meter" aria-label="Confirmação do gesto" aria-valuemin={0} aria-valuemax={100} aria-valuenow={confirmProgress}>
                   <span style={{ width: `${paused ? 0 : confirmProgress}%` }} />
@@ -755,12 +754,9 @@ export default function StudentMode() {
                     letters={hasModel ? modelLabels : []}
                     signs={hasDynamicModel ? dynamicLabels : []}
                     lettersNote={isClassifierLoading ? "Preparando reconhecimento de letras…"
-                      : modelSource === "user" ? "Usando o seu modelo treinado de letras."
-                      : modelSource === "pretrained" ? "Modelo experimental do alfabeto (A–Z)."
-                      : "Nenhum classificador de letras disponível."}
+                      : !hasModel ? "Nenhum classificador de letras disponível." : undefined}
                     signsNote={isDynamicClassifierLoading ? "Preparando reconhecimento de movimentos…"
-                      : hasDynamicModel ? `${dynamicSources.length === 2 ? "Seu modelo + modelo base (Libras-EQT-UECE)" : dynamicSources[0] === "pretrained" ? "Modelo base (Libras-EQT-UECE)" : "Seu modelo"}: sinais em movimento.`
-                      : "Para reconhecer movimentos, grave clipes em Treinar gestos."}
+                      : !hasDynamicModel ? "Para reconhecer movimentos, grave clipes em Treinar gestos." : undefined}
                   />
                 </div>
               </details>
@@ -775,7 +771,6 @@ export default function StudentMode() {
               <div className="student-compose-symbol" aria-hidden="true"><MessageSquareText size={22} /></div>
               <div><p className="student-section-label">Sua vez</p><h2 id="transcript-title">Mensagem para a sala</h2></div>
             </div>
-            <p className="student-compose-intro">Digite livremente ou deixe a câmera montar a mensagem: letras consecutivas formam palavras e, após uma pausa, o texto segue para o professor. O texto pode ser editado a qualquer momento.</p>
             <label className="student-field-label" htmlFor="gesture-message">Escreva sua mensagem</label>
             <Textarea
               id="gesture-message"
@@ -784,7 +779,7 @@ export default function StudentMode() {
               onChange={e => setRecognizedText(e.target.value)}
               maxLength={2000}
               onKeyDown={handleMessageKeyDown}
-              aria-describedby="gesture-message-help gesture-message-session"
+              aria-describedby="gesture-message-help"
               placeholder="Comece a escrever aqui…"
               className="student-message-input student-gesture-message"
             />
@@ -807,7 +802,6 @@ export default function StudentMode() {
               <input type="checkbox" checked={autoSend} onChange={e => setAutoSend(e.target.checked)} disabled={!!classroom.lessonEndedAt} />
               <span>{classroom.lessonEndedAt ? "A aula foi finalizada; o envio está encerrado." : "Envio automático ao professor após uma pausa nos gestos"}</span>
             </label>
-            <p id="gesture-message-session" className="student-session-note">O rascunho fica nesta tela até você sair da sala.</p>
 
             <div className="student-libras-option">
               <div className="student-libras-heading">
@@ -818,6 +812,7 @@ export default function StudentMode() {
             </div>
           </section>
         </div>
+        <LessonMaterials role="aluno" />
         <details className="student-guidance">
           <summary><Lightbulb size={18} aria-hidden="true" /><span>Dicas para o reconhecimento</span><ChevronDown size={17} aria-hidden="true" /></summary>
           <div className="student-guidance-tips">
@@ -828,8 +823,6 @@ export default function StudentMode() {
           </div>
           <p className="student-limit-note">O modelo experimental inclui A a Z. H, J, K, X e Z são reconhecidos pela posição da mão, sem validar o movimento completo. Ç ainda não está incluído. Não traduz Libras completa.</p>
         </details>
-        {/* Materiais no fim: são consultados de vez em quando, não durante toda a aula. */}
-        <LessonMaterials role="aluno" />
       </main>
 
     </div>

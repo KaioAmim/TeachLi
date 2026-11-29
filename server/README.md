@@ -101,6 +101,8 @@ servidor hospedado separadamente, forneça esse mesmo ID em `MICROSOFT_CLIENT_ID
 | `MICROSOFT_CLIENT_ID` | Sobrescreve o Client ID público lido de `client/.env*` |
 | `LITELLM_API_BASE` | URL base do LiteLLM, por exemplo `http://localhost:4000/v1` |
 | `LITELLM_API_KEY` | Chave virtual usada pelo servidor TeachLi |
+| `CARTESIA_API_KEY` | Ativa a voz humanizada (rota `POST /tts`, vozes pt-BR Lorena, Helena, Isabella, Felipe, Rafael e Heitor). Sem ela, o app usa a voz do navegador |
+| `CARTESIA_MODEL` | Modelo de voz da Cartesia; padrão `sonic-3` |
 | `LITELLM_MODEL` | Alias do modelo/grupo configurado no LiteLLM |
 | `LITELLM_TIMEOUT_SECONDS` | Tempo máximo de geração; padrão `60` |
 | `TEACHLI_CORS_ORIGIN` | Origens exatas permitidas; padrão localhost e 127.0.0.1 na porta 5173 |

@@ -74,3 +74,15 @@ export async function downloadMaterial(id: string, token: string): Promise<Blob>
   }
   return response.blob();
 }
+
+/** Áudio MP3 da voz humanizada (servidor → Cartesia). Lança erro se o serviço estiver indisponível. */
+export async function fetchSpeech(text: string, voice: string, token: string): Promise<Blob> {
+  const response = await fetch(new URL('/tts', apiUrl), {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, voice }),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw new ClassroomRequestError('Voz humanizada indisponível.', response.status);
+  return response.blob();
+}
