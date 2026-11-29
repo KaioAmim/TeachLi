@@ -2,12 +2,20 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Settings, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useClassroomConnection } from "@/contexts/ClassroomContext";
-import { STUDENT_VOICE_OPTIONS, speakText, voiceOption, type VoiceGender } from "@/lib/voicePreference";
+import { STUDENT_VOICE_OPTIONS, refreshHumanizedVoiceStatus, speakText, useHumanizedVoiceStatus, voiceOption, type VoiceGender } from "@/lib/voicePreference";
 
 const GROUPS: { gender: VoiceGender; label: string }[] = [
   { gender: "feminina", label: "Feminina" },
   { gender: "masculina", label: "Masculina" },
 ];
+
+// Aviso discreto quando a leitura está usando a voz do dispositivo (serviço fora do ar ou cota do dia esgotada).
+export function HumanizedVoiceNotice() {
+  const status = useHumanizedVoiceStatus();
+  useEffect(() => { void refreshHumanizedVoiceStatus(); }, []);
+  if (status !== "unavailable") return null;
+  return <p className="voice-fallback-note" role="status">Voz humanizada indisponível no momento; usando a voz do dispositivo.</p>;
+}
 
 // Engrenagem com as configurações da sessão do aluno: a voz escolhida acompanha cada
 // mensagem enviada e é usada quando o professor ouve a mensagem.
@@ -49,6 +57,7 @@ export function VoicePreferenceControl() {
               </div>
             </fieldset>
           ))}
+          <HumanizedVoiceNotice />
           <Button type="button" variant="ghost" size="sm"
             onClick={() => speakText(`Olá! Eu sou a voz ${voiceOption(voice).label}.`, voice)}>
             <Volume2 size={16} aria-hidden="true" /> Testar {voiceOption(voice).label}

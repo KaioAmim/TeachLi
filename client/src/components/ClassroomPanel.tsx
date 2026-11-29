@@ -5,6 +5,7 @@ import { GraduationCap, MapPin, MessageSquareText, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button';
 import { useClassroomConnection } from '@/contexts/ClassroomContext';
 import { speakText, voiceOption } from '@/lib/voicePreference';
+import { HumanizedVoiceNotice } from '@/components/VoicePreferenceControl';
 
 export function ClassroomPanel({ compact = false, embedded = false, showAutoSpeak = false }: { compact?: boolean; embedded?: boolean; showAutoSpeak?: boolean }) {
   const { room, status, error, professor, students, messages, sendStatus, leave, autoSpeak, setAutoSpeak } = useClassroomConnection();
@@ -43,7 +44,7 @@ export function ClassroomPanel({ compact = false, embedded = false, showAutoSpea
           aria-label={`Ouvir mensagem${message.voice ? ` com a voz ${voiceOption(message.voice).label}` : ''}`}><Volume2 size={16} aria-hidden="true" /> Ouvir mensagem</Button>}
       </article>)}
       </div>
-      {showAutoSpeak && <div className="classroom-inbox-footer"><label className="classroom-auto-speak"><input type="checkbox" role="switch" checked={autoSpeak} onChange={event => setAutoSpeak(event.target.checked)} /><Volume2 size={16} aria-hidden="true" /> Ler mensagens em voz alta</label></div>}
+      {showAutoSpeak && <div className="classroom-inbox-footer"><label className="classroom-auto-speak"><input type="checkbox" role="switch" checked={autoSpeak} onChange={event => setAutoSpeak(event.target.checked)} /><Volume2 size={16} aria-hidden="true" /> Ler mensagens em voz alta</label><HumanizedVoiceNotice /></div>}
     </div>
     <p className="room-hint" role="status">{sendStatus || 'As mensagens ficam nesta tela até você sair ou trocar de sala.'}</p>
   </section>;

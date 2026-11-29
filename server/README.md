@@ -103,6 +103,7 @@ servidor hospedado separadamente, forneça esse mesmo ID em `MICROSOFT_CLIENT_ID
 | `LITELLM_API_KEY` | Chave virtual usada pelo servidor TeachLi |
 | `CARTESIA_API_KEY` | Ativa a voz humanizada (rota `POST /tts`, vozes pt-BR Lorena, Helena, Isabella, Felipe, Rafael e Heitor). Sem ela, o app usa a voz do navegador |
 | `CARTESIA_MODEL` | Modelo de voz da Cartesia; padrão `sonic-3` |
+| `TTS_DAILY_CHAR_LIMIT` | Teto diário (horário de Brasília) de caracteres enviados à Cartesia; padrão `50000`, `0` desliga. Ao atingir, o app usa a voz do navegador e avisa na tela; a auditoria registra `tts.quota.warning` (80%) e `tts.quota.exhausted` |
 | `LITELLM_MODEL` | Alias do modelo/grupo configurado no LiteLLM |
 | `LITELLM_TIMEOUT_SECONDS` | Tempo máximo de geração; padrão `60` |
 | `TEACHLI_CORS_ORIGIN` | Origens exatas permitidas; padrão localhost e 127.0.0.1 na porta 5173 |

@@ -353,7 +353,10 @@ compartilhada. Na tela do aluno, a engrenagem ao lado do status da sala escolhe 
 Isabella (femininas) e Felipe, Rafael ou Heitor (masculinas), com botão de teste. A escolha vale até fechar a aba
 (`sessionStorage`) e segue em cada `student.message` (campo `voice`, aceito pelo servidor só com esses ids). Ao ouvir,
 o cliente pede o áudio a `POST /tts` (sessão obrigatória, limite de 60 leituras a cada 10 min por conta, cache em
-memória por voz e texto), que usa as vozes pt-BR nativas da Cartesia com `CARTESIA_API_KEY`. As falas tocam uma por
+memória por voz e texto, teto diário de caracteres em `TTS_DAILY_CHAR_LIMIT`, padrão 50.000), que usa as vozes pt-BR
+nativas da Cartesia com `CARTESIA_API_KEY`. `GET /tts/status` informa se a voz humanizada está disponível; se a Cartesia
+recusar por créditos ou limite, o servidor pausa as chamadas por 10 min. Quando indisponível, a engrenagem e o painel do
+professor avisam que a leitura usa a voz do dispositivo; a auditoria registra 80% e 100% da cota. As falas tocam uma por
 vez. Sem a chave ou com o serviço fora do ar, a leitura usa a voz do navegador do mesmo gênero. O texto lido é
 enviado à Cartesia (EUA): avaliar na revisão de LGPD antes de usar com alunos. Ao iniciar a gravação, as frases finais da transcrição vão aos alunos; parciais ficam
 locais. Não há confirmação de leitura.

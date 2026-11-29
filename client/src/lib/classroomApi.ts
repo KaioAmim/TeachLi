@@ -86,3 +86,10 @@ export async function fetchSpeech(text: string, voice: string, token: string): P
   if (!response.ok) throw new ClassroomRequestError('Voz humanizada indisponível.', response.status);
   return response.blob();
 }
+
+/** Situação da voz humanizada no servidor (configurada, cota do dia, provedor). */
+export async function fetchSpeechStatus(token: string): Promise<{ available: boolean; reason?: string }> {
+  const response = await fetch(new URL('/tts/status', apiUrl), { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new ClassroomRequestError('Não foi possível consultar a voz humanizada.', response.status);
+  return response.json();
+}

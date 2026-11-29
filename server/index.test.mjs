@@ -115,6 +115,35 @@ test('voz humanizada: exige sessão, usa a voz pedida, guarda em cache e respond
   assert.equal((await off.request('/tts', await off.login('aluno', 'Ana'), { text: 'Oi', voice: 'lorena' })).status, 503);
 });
 
+test('voz humanizada: cota diária, alerta, pausa quando o provedor recusa e status', async t => {
+  let providerStatus = 200; let calls = 0;
+  const ttsFetch = async () => { calls++; return new Response(Buffer.from('mp3'), { status: providerStatus }); };
+  const { request, login, audit, advance } = await setup(t, { CARTESIA_API_KEY: 'k', MICROSOFT_TENANT_ID: 'x', TTS_DAILY_CHAR_LIMIT: '10' }, { ttsFetch });
+  let token = await login('professor', 'Docente Q');
+  assert.deepEqual(await (await request('/tts/status', token)).json(), { available: true });
+  assert.equal((await request('/tts', token, { text: '12345678', voice: 'lorena' })).status, 200);
+  assert.ok(audit.some(e => e.event === 'tts.quota.warning'));
+  const over = await request('/tts', token, { text: 'abcde', voice: 'lorena' });
+  assert.equal(over.status, 503); assert.equal((await over.json()).reason, 'quota');
+  assert.ok(audit.some(e => e.event === 'tts.quota.exhausted'));
+  assert.equal(calls, 1);
+  assert.equal((await request('/tts', token, { text: '12345678', voice: 'lorena' })).status, 200); // cache não gasta cota
+  assert.equal((await request('/tts', token, { text: '12', voice: 'lorena' })).status, 200);
+  assert.equal((await (await request('/tts/status', token)).json()).reason, 'quota');
+  advance(24 * 3600 * 1000);
+  token = await login('professor', 'Docente Q');
+  assert.deepEqual(await (await request('/tts/status', token)).json(), { available: true });
+  providerStatus = 402;
+  const refused = await request('/tts', token, { text: 'sem', voice: 'felipe' });
+  assert.equal(refused.status, 503); assert.equal((await refused.json()).reason, 'provider');
+  assert.ok(audit.some(e => e.event === 'tts.provider.limit'));
+  providerStatus = 200; const before = calls;
+  assert.equal((await request('/tts', token, { text: 'outra', voice: 'felipe' })).status, 503);
+  assert.equal(calls, before);
+  advance(600001);
+  assert.equal((await request('/tts', token, { text: 'outra', voice: 'felipe' })).status, 200);
+});
+
 test('trocar sala revoga associação anterior; logout e expiração impedem novos envios', async t => {
   const { login, connect, request, advance } = await setup(t);
   const token = await login('aluno');

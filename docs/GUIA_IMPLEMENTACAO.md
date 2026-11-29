@@ -103,6 +103,8 @@ documentada. WebSocket conectado não comprova conexão de mídia.
 - [ ] Definir receptor da caixa de som e experiência dos participantes remotos.
 - [x] Escolha entre seis vozes pt-BR humanizadas (Cartesia; três femininas, três masculinas) pelo aluno, com teste,
   válida na sessão (aba) e enviada com cada mensagem; reserva na voz do navegador.
+- [x] Teto diário de caracteres da voz humanizada, pausa quando o provedor recusa, aviso na tela e alerta de 80% na auditoria.
+- [ ] Cache de áudio em disco para não cobrar de novo textos repetidos após reiniciar o servidor.
 - [ ] Velocidade, tom e preferências que persistam entre sessões.
 - [ ] Garantir que reconectar não reproduza mensagens já ouvidas.
 

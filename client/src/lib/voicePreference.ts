@@ -1,4 +1,5 @@
-import { fetchSpeech } from '@/lib/classroomApi';
+import { useSyncExternalStore } from 'react';
+import { fetchSpeech, fetchSpeechStatus } from '@/lib/classroomApi';
 import { loadMicrosoftSession } from '@/lib/microsoftAuth';
 
 // Preferência de voz do aluno: vale para a sessão do navegador (aba) e acompanha cada mensagem,
@@ -63,11 +64,37 @@ function speakWithBrowser(text: string, gender: VoiceGender) {
   });
 }
 
+// --- Situação da voz humanizada (para avisar quando a leitura cai na voz do navegador) ---
+export type HumanizedVoiceStatus = 'unknown' | 'available' | 'unavailable';
+let humanizedStatus: HumanizedVoiceStatus = 'unknown';
+let humanizedUnavailableUntil = 0;
+const statusListeners = new Set<() => void>();
+function setHumanizedStatus(next: HumanizedVoiceStatus) {
+  if (next === humanizedStatus) return;
+  humanizedStatus = next;
+  for (const listener of statusListeners) listener();
+}
+const subscribeStatus = (listener: () => void) => { statusListeners.add(listener); return () => { statusListeners.delete(listener); }; };
+export const useHumanizedVoiceStatus = () => useSyncExternalStore(subscribeStatus, () => humanizedStatus);
+
+const currentSessionToken = () => (loadMicrosoftSession('aluno') || loadMicrosoftSession('professor'))?.token;
+
+export async function refreshHumanizedVoiceStatus() {
+  const token = currentSessionToken();
+  if (!token) return;
+  try {
+    const status = await fetchSpeechStatus(token);
+    setHumanizedStatus(status.available ? 'available' : 'unavailable');
+    humanizedUnavailableUntil = status.available ? 0 : Date.now() + 60000;
+  } catch {
+    setHumanizedStatus('unavailable');
+  }
+}
+
 // --- Fila de reprodução: uma fala por vez, sem sobreposição ---
 let generation = 0;
 let queue: Promise<void> = Promise.resolve();
 let currentAudio: HTMLAudioElement | null = null;
-let humanizedUnavailableUntil = 0;
 
 function playBlob(blob: Blob, token: number) {
   return new Promise<void>(resolve => {
@@ -83,14 +110,16 @@ function playBlob(blob: Blob, token: number) {
 
 async function play(text: string, voice: StudentVoice, token: number) {
   if (token !== generation) return;
-  const session = loadMicrosoftSession('aluno') || loadMicrosoftSession('professor');
-  if (session?.token && Date.now() > humanizedUnavailableUntil) {
+  const sessionToken = currentSessionToken();
+  if (sessionToken && Date.now() > humanizedUnavailableUntil) {
     try {
-      const blob = await fetchSpeech(text, voice, session.token);
+      const blob = await fetchSpeech(text, voice, sessionToken);
+      setHumanizedStatus('available');
       return await playBlob(blob, token);
     } catch {
-      // Serviço fora do ar ou sem chave: evita repetir a tentativa a cada mensagem por 1 minuto.
+      // Serviço fora do ar, sem chave ou cota esgotada: evita repetir a tentativa a cada mensagem por 1 minuto.
       humanizedUnavailableUntil = Date.now() + 60000;
+      setHumanizedStatus('unavailable');
     }
   }
   if (token === generation) await speakWithBrowser(text, voiceOption(voice).gender);
