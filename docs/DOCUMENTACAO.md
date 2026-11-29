@@ -1,6 +1,6 @@
 # Documentação técnica do TeachLi
 
-Atualizada em 19/11/2026. Este é o documento técnico único: estado da aplicação,
+Atualizada em 29/11/2026. Este é o documento técnico único: estado da aplicação,
 arquitetura, reconhecimento e treinamento, segurança/LGPD e identidade visual.
 O plano de evolução, os critérios de aceite e as convenções de branch/commit estão
 no [plano de implementação](GUIA_IMPLEMENTACAO.md). Implementação no código e teste
@@ -28,7 +28,7 @@ alunos da mesma sala.
 | Mensagem do aluno | Digitação ou composição por gestos; envio automático após pausa (desligável), Enter para texto digitado | Sem fila para destinatário ausente; confirmação não comprova leitura |
 | Composição por gestos | Letras estáveis entram sozinhas, formam palavras e separam por pausa; pausar, espaço, apagar e editar; sem desenho de traços sobre as mãos | Heurística de tempos fixos, não calibrada com usuários |
 | Fala do professor | Transcrição local e envio de frases finais aos alunos da sala | Sem legendas parciais compartilhadas; depende do navegador |
-| Voz | Leitura local só quando solicitada e botão de ouvir no painel do professor | Sem fila automática de reprodução |
+| Voz | Aluno escolhe uma de seis vozes pt-BR humanizadas (Cartesia) na engrenagem; professor ouve cada mensagem nessa voz, uma fala por vez; reserva na voz do navegador | Sem pausar, repetir ou descartar na fila; texto lido vai à Cartesia (revisão LGPD pendente); exige `CARTESIA_API_KEY` |
 | Reconhecimento por pose | Modelo experimental A–Z ou modelo pessoal | H/J/K/X/Z sem validação do movimento completo; sem Ç |
 | Reconhecimento dinâmico | Modelo base de 178 sinais em movimento (Libras-EQT-UECE) e treino Conv1D local | Acurácia medida só em clipes isolados; sem classe "nenhum sinal"; licença do dataset a confirmar |
 | Expressões faciais | Pergunta, dúvida, surpresa, negação e certeza (sobrancelhas e movimento da cabeça) | Limiares não calibrados com sinalizantes; só complementam a mensagem |

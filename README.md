@@ -14,7 +14,7 @@ O reconhecimento depende dos dados de treino e precisa de avaliação com usuár
 
 | Recurso | Funcionamento atual |
 | --- | --- |
-| Modo Aluno | Digitar ou sinalizar: os gestos formam a mensagem, que segue ao professor da mesma sala após uma pausa; voz local só quando solicitada |
+| Modo Aluno | Digitar ou sinalizar: os gestos formam a mensagem, que segue ao professor da mesma sala após uma pausa; o aluno escolhe a voz (seis vozes pt-BR humanizadas) em que o professor ouve suas mensagens |
 | Salas | Laboratórios A/B/C e salas 01/02; seleção após login, presença e troca de sala |
 | Reconhecimento por pose | MediaPipe + TensorFlow.js, A–Z experimental ou modelo pessoal; letras entram sozinhas na mensagem, sem traços sobre as mãos |
 | Sinais dinâmicos | Modelo base de 178 sinais (dataset Libras-EQT-UECE, licença a confirmar) junto com treino local com clipes próprios ou importados do V-Librasil; trajetória do pulso preservada nos modelos pessoais |
@@ -186,7 +186,7 @@ Os templates `.github/` citados em versões antigas não estão presentes nesta 
 
 O objetivo continua sendo uma aula presencial, remota ou híbrida acessível, com
 mensagens revisadas, legendas legíveis, voz controlada e apoio em Libras. A etapa
-atual entrega salas e texto compartilhado; legendas parciais, fila de voz,
+atual entrega salas e texto compartilhado; legendas parciais, controles da fila de voz,
 movimentos completos, Ç e histórico continuam no [plano de evolução](docs/GUIA_IMPLEMENTACAO.md).
 
 A verificação com contas reais de aluno e professor em dispositivos diferentes

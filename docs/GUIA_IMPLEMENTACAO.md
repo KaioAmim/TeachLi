@@ -1,6 +1,6 @@
 # Guia de implementação do TeachLi
 
-Atualizado em 19/11/2026. Os detalhes técnicos estão na [documentação técnica](DOCUMENTACAO.md); as convenções de branch e commit, no fim deste guia.
+Atualizado em 29/11/2026. Os detalhes técnicos estão na [documentação técnica](DOCUMENTACAO.md); as convenções de branch e commit, no fim deste guia.
 Este roteiro mantém o objetivo final e distingue a entrega atual das próximas
 etapas. “Implementado” significa presente no aplicativo; não equivale a
 aprovação do piloto ou validação com usuários reais.
@@ -96,7 +96,9 @@ documentada. WebSocket conectado não comprova conexão de mídia.
 - [ ] Testes específicos de estabilidade, repetição intencional (LL, RR), transições e correções com câmera real.
 - [x] Painel do professor com autoria e botão de ouvir a mensagem.
 - [x] IDs, limite de texto, deduplicação e confirmação de encaminhamento.
-- [ ] Fila de reprodução sem sobreposição, com pausar, repetir e descartar.
+- [x] Fila de reprodução sem sobreposição na leitura do professor.
+- [ ] Pausar, repetir e descartar itens da fila.
+- [ ] Revisão de LGPD do envio do texto lido ao serviço de voz (Cartesia, EUA) e avaliação das vozes com alunos.
 - [ ] Diferenciar encaminhamento, leitura e reprodução na interface/protocolo.
 - [ ] Definir receptor da caixa de som e experiência dos participantes remotos.
 - [x] Escolha entre seis vozes pt-BR humanizadas (Cartesia; três femininas, três masculinas) pelo aluno, com teste,
