@@ -24,6 +24,8 @@ services:
       LITELLM_API_BASE: http://litellm:4000/v1
       LITELLM_API_KEY: "${LITELLM_MASTER_KEY:?Configure LITELLM_MASTER_KEY no .env.docker}"
       LITELLM_MODEL: resumo-aula
+      CARTESIA_API_KEY: "${CARTESIA_API_KEY:-}"
+      TTS_DAILY_CHAR_LIMIT: "${TTS_DAILY_CHAR_LIMIT:-50000}"
       TEACHLI_CORS_ORIGIN: "${TEACHLI_CORS_ORIGIN:-http://localhost:5173,http://127.0.0.1:5173}"
     ports:
       - "8787:8787"

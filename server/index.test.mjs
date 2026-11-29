@@ -9,10 +9,10 @@ import { createMicrosoftVerifier, microsoftTenantId } from './microsoft.mjs';
 import { generateKeyPair, exportJWK, createLocalJWKSet, SignJWT } from 'jose';
 
 const origin = 'http://localhost:5173';
-async function setup(t, env) {
+async function setup(t, env, options = {}) {
   let now = Date.now();
   const audit = [];
-  const app = createClassroomServer({ ...(env ? { env } : {}), now: () => now, audit: event => audit.push(event), verifyIdentity: async token => {
+  const app = createClassroomServer({ ...(env ? { env } : {}), ...options, now: () => now, audit: event => audit.push(event), verifyIdentity: async token => {
     const identity = JSON.parse(token);
     return identity;
   } });
@@ -79,6 +79,69 @@ test('isola salas, autoria e papel; aluno espera professor e não fala com outra
   assert.equal(studentB.events.filter(e => e.type === 'caption.final').length, 0);
   const left = student.next('presence'); teacher.ws.close(); assert.equal((await left).professor, false);
   reply = student.next('message.rejected'); student.send({ type: 'student.message', id: 'after-exit', text: 'Olá' }); await reply;
+});
+
+test('voz escolhida pelo aluno acompanha a mensagem e valores inválidos são descartados', async t => {
+  const { login, connect } = await setup(t);
+  const teacher = await connect(await login('professor', 'Docente C'));
+  const student = await connect(await login('aluno', 'Ana'), 'laboratorio-c');
+  let received = teacher.next('student.message');
+  student.send({ type: 'student.message', id: 'voz-1', text: 'Olá', voice: 'felipe' });
+  assert.equal((await received).voice, 'felipe');
+  received = teacher.next('student.message');
+  student.send({ type: 'student.message', id: 'voz-2', text: 'Oi', voice: 'robótica' });
+  assert.equal('voice' in (await received), false);
+  const caption = student.next('caption.final');
+  teacher.send({ type: 'caption.final', id: 'voz-3', text: 'Bom dia', voice: 'lorena' });
+  assert.equal('voice' in (await caption), false);
+});
+
+test('voz humanizada: exige sessão, usa a voz pedida, guarda em cache e responde 503 sem chave', async t => {
+  const calls = [];
+  const ttsFetch = async (url, init) => { calls.push(JSON.parse(init.body)); return new Response(Buffer.from('mp3-fake'), { status: 200, headers: { 'Content-Type': 'audio/mpeg' } }); };
+  const { request, login } = await setup(t, { CARTESIA_API_KEY: 'test-key', MICROSOFT_TENANT_ID: 'x' }, { ttsFetch });
+  assert.equal((await request('/tts', null, { text: 'Oi', voice: 'felipe' })).status, 401);
+  const token = await login('professor', 'Docente T');
+  const first = await request('/tts', token, { text: 'Posso perguntar?', voice: 'heitor' });
+  assert.equal(first.status, 200); assert.equal(first.headers.get('content-type'), 'audio/mpeg');
+  assert.equal(Buffer.from(await first.arrayBuffer()).toString(), 'mp3-fake');
+  assert.equal(calls[0].voice.id, 'b0f46533-d4bb-493f-a26f-a99e1f2e86e3'); assert.equal(calls[0].language, 'pt');
+  assert.equal((await request('/tts', token, { text: 'Posso perguntar?', voice: 'heitor' })).status, 200);
+  assert.equal(calls.length, 1);
+  await request('/tts', token, { text: 'Outra', voice: '__proto__' });
+  assert.equal(calls[1].voice.id, 'a5b0fceb-cc32-4eef-8929-421f55d32e16');
+  assert.equal((await request('/tts', token, { text: '', voice: 'lorena' })).status, 400);
+  const off = await setup(t, { MICROSOFT_TENANT_ID: 'x' });
+  assert.equal((await off.request('/tts', await off.login('aluno', 'Ana'), { text: 'Oi', voice: 'lorena' })).status, 503);
+});
+
+test('voz humanizada: cota diária, alerta, pausa quando o provedor recusa e status', async t => {
+  let providerStatus = 200; let calls = 0;
+  const ttsFetch = async () => { calls++; return new Response(Buffer.from('mp3'), { status: providerStatus }); };
+  const { request, login, audit, advance } = await setup(t, { CARTESIA_API_KEY: 'k', MICROSOFT_TENANT_ID: 'x', TTS_DAILY_CHAR_LIMIT: '10' }, { ttsFetch });
+  let token = await login('professor', 'Docente Q');
+  assert.deepEqual(await (await request('/tts/status', token)).json(), { available: true });
+  assert.equal((await request('/tts', token, { text: '12345678', voice: 'lorena' })).status, 200);
+  assert.ok(audit.some(e => e.event === 'tts.quota.warning'));
+  const over = await request('/tts', token, { text: 'abcde', voice: 'lorena' });
+  assert.equal(over.status, 503); assert.equal((await over.json()).reason, 'quota');
+  assert.ok(audit.some(e => e.event === 'tts.quota.exhausted'));
+  assert.equal(calls, 1);
+  assert.equal((await request('/tts', token, { text: '12345678', voice: 'lorena' })).status, 200); // cache não gasta cota
+  assert.equal((await request('/tts', token, { text: '12', voice: 'lorena' })).status, 200);
+  assert.equal((await (await request('/tts/status', token)).json()).reason, 'quota');
+  advance(24 * 3600 * 1000);
+  token = await login('professor', 'Docente Q');
+  assert.deepEqual(await (await request('/tts/status', token)).json(), { available: true });
+  providerStatus = 402;
+  const refused = await request('/tts', token, { text: 'sem', voice: 'felipe' });
+  assert.equal(refused.status, 503); assert.equal((await refused.json()).reason, 'provider');
+  assert.ok(audit.some(e => e.event === 'tts.provider.limit'));
+  providerStatus = 200; const before = calls;
+  assert.equal((await request('/tts', token, { text: 'outra', voice: 'felipe' })).status, 503);
+  assert.equal(calls, before);
+  advance(600001);
+  assert.equal((await request('/tts', token, { text: 'outra', voice: 'felipe' })).status, 200);
 });
 
 test('trocar sala revoga associação anterior; logout e expiração impedem novos envios', async t => {

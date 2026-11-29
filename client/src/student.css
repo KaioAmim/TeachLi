@@ -80,6 +80,22 @@
 .student-phrase-actions button:nth-child(2) { border-color: #d8d4e8; color: #153566; background: white; }
 .student-phrase-actions button:last-child { color: #68657b; }
 .student-session-note { margin-top: 12px; color: #817e91; font-size: 10px; line-height: 1.55; }
+.voice-settings { position: relative; }
+.student-workspace .student-heading-actions .voice-settings > button { min-height: 40px; border-color: #cbd9e9; color: #153566; background: white; }
+.student-workspace .student-heading-actions .voice-settings > button:hover { background: #edf3fa; }
+.student-workspace .student-heading-actions .voice-settings > button[aria-expanded="true"] svg { transform: rotate(60deg); }
+.voice-settings > button svg { transition: transform .25s; }
+.voice-settings-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; display: grid; gap: 10px; width: 268px; padding: 14px; border: 1px solid #dfe6ef; border-radius: 14px; background: white; box-shadow: 0 12px 32px #15356624; }
+.voice-settings-panel fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.voice-settings-title { color: #153566; font-size: 13px; font-weight: 600; }
+.voice-settings-panel legend { padding-bottom: 6px; color: #6b7590; font-size: 11px; font-weight: 500; }
+.voice-settings-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border: 1px solid #e3e8f0; border-radius: 999px; }
+.voice-settings-choices label { position: relative; padding: 6px 0; border-radius: 999px; color: #4f5d78; font-size: 12px; font-weight: 500; text-align: center; cursor: pointer; transition: background .15s, color .15s; }
+.voice-settings-choices label[data-checked="true"] { color: white; background: #153566; }
+.voice-settings-choices label:has(input:focus-visible) { outline: 2px solid #153566; outline-offset: 2px; }
+.voice-settings-choices input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.voice-settings-panel > button { justify-self: start; }
+@media (max-width: 700px) { .voice-settings-panel { right: auto; left: 0; } }
 .student-libras-option { margin-top: auto; padding-top: 22px; }
 .student-libras-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid #ebe9f0; }
 .student-libras-option strong { color: #403b6e; font-size: 11px; font-weight: 600; }

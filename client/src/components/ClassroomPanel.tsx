@@ -4,6 +4,8 @@ import { useLocation } from 'wouter';
 import { GraduationCap, MapPin, MessageSquareText, Volume2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useClassroomConnection } from '@/contexts/ClassroomContext';
+import { speakText, voiceOption } from '@/lib/voicePreference';
+import { HumanizedVoiceNotice } from '@/components/VoicePreferenceControl';
 
 export function ClassroomPanel({ compact = false, embedded = false, showAutoSpeak = false }: { compact?: boolean; embedded?: boolean; showAutoSpeak?: boolean }) {
   const { room, status, error, professor, students, messages, sendStatus, leave, autoSpeak, setAutoSpeak } = useClassroomConnection();
@@ -38,13 +40,11 @@ export function ClassroomPanel({ compact = false, embedded = false, showAutoSpea
       {!messages.length && <div className="classroom-empty"><GraduationCap size={22} aria-hidden="true" /><p>Quando alguém enviar uma mensagem nesta sala, ela aparecerá aqui.</p></div>}
       {displayMessages.map(message => <article key={message.id} data-role={message.role}>
         <div className="classroom-message-meta"><strong>{message.author}</strong><span>{message.role === 'professor' ? 'Professor' : 'Aluno'}</span><time dateTime={new Date(message.createdAt).toISOString()}>{formatTime(message.createdAt)}</time></div><p>{message.text}</p>
-        {message.role === 'aluno' && <Button variant="ghost" onClick={() => {
-          if (!('speechSynthesis' in window)) return;
-          window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(message.text); utterance.lang = 'pt-BR'; window.speechSynthesis.speak(utterance);
-        }}><Volume2 size={16} aria-hidden="true" /> Ouvir mensagem</Button>}
+        {message.role === 'aluno' && <Button variant="ghost" onClick={() => speakText(message.text, message.voice)}
+          aria-label={`Ouvir mensagem${message.voice ? ` com a voz ${voiceOption(message.voice).label}` : ''}`}><Volume2 size={16} aria-hidden="true" /> Ouvir mensagem</Button>}
       </article>)}
       </div>
-      {showAutoSpeak && <div className="classroom-inbox-footer"><label className="classroom-auto-speak"><input type="checkbox" role="switch" checked={autoSpeak} onChange={event => setAutoSpeak(event.target.checked)} /><Volume2 size={16} aria-hidden="true" /> Ler mensagens em voz alta</label></div>}
+      {showAutoSpeak && <div className="classroom-inbox-footer"><label className="classroom-auto-speak"><input type="checkbox" role="switch" checked={autoSpeak} onChange={event => setAutoSpeak(event.target.checked)} /><Volume2 size={16} aria-hidden="true" /> Ler mensagens em voz alta</label><HumanizedVoiceNotice /></div>}
     </div>
     <p className="room-hint" role="status">{sendStatus || 'As mensagens ficam nesta tela até você sair ou trocar de sala.'}</p>
   </section>;

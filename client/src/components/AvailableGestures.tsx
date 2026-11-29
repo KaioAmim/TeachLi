@@ -5,8 +5,8 @@ interface AvailableGesturesProps {
   letters: string[];
   signs: string[];
   /** Linhas que explicam de onde vêm os modelos (ou que estão carregando). */
-  lettersNote: string;
-  signsNote: string;
+  lettersNote?: string;
+  signsNote?: string;
   /** Chamado ao clicar num gesto; `isLetter` diferencia letras (sem espaço) de palavras e frases. */
   onSelect?: (label: string, isLetter: boolean) => void;
 }
@@ -96,12 +96,12 @@ export function AvailableGestures({ letters, signs, lettersNote, signsNote, onSe
         )}
       </div>
 
-      <p className="gesture-browser-note">
-        <span className="gesture-browser-dot" aria-hidden="true" />
-        {search ? `${visible.length} resultado${visible.length === 1 ? "" : "s"} em todos os grupos. ` : ""}
-        {tab === "letras" && !search ? lettersNote : signsNote}
-        {onSelect ? " Clique num gesto para adicioná-lo à mensagem." : ""}
-      </p>
+      {(search || (tab === "letras" ? lettersNote : signsNote)) && (
+        <p className="gesture-browser-note">
+          <span className="gesture-browser-dot" aria-hidden="true" />
+          {search ? `${visible.length} resultado${visible.length === 1 ? "" : "s"} em todos os grupos.` : tab === "letras" ? lettersNote : signsNote}
+        </p>
+      )}
     </div>
   );
 }

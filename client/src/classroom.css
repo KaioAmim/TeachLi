@@ -162,7 +162,8 @@
 .classroom-panel-embedded > .room-hint { display: none; }
 .classroom-panel-embedded .classroom-inbox { display: flex; height: 100%; flex-direction: column; border: 0; border-radius: 0; }
 .classroom-panel-embedded .classroom-messages { flex: 1; }
-.classroom-inbox-footer { display: flex; justify-content: flex-end; margin: auto 16px 16px; padding-top: 12px; border-top: 1px solid #e7edf4; }
+.classroom-inbox-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; margin: auto 16px 16px; padding-top: 12px; border-top: 1px solid #e7edf4; }
+.voice-fallback-note { color: #8a5a12; font-size: 11px; line-height: 1.4; }
 .classroom-inbox-footer .classroom-auto-speak { max-width: none; padding: 9px 12px; font-size: 11px; }
 .professor-broadcast .classroom-panel-embedded { padding: 15px; background: white; }
 @media (max-width: 820px) { .professor-broadcast .classroom-panel-embedded { border-top: 1px solid #d8e1ed; } }

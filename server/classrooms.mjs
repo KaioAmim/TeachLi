@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
 import { createMicrosoftVerifier } from './microsoft.mjs';
 import { generateLessonSummary, LessonSummaryError } from './lessonSummary.mjs';
+import { DEFAULT_TTS_VOICE, synthesizeSpeech, TTS_VOICES, ttsConfigured, TtsError } from './tts.mjs';
 
 export const DEFAULT_ROOMS = [
   { id: 'laboratorio-a', name: 'Laboratório A' },
@@ -71,12 +72,16 @@ const PACIFIC_DAY = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit',
 });
 
+// Dia no horário de Brasília: a cota diária da voz humanizada vira à meia-noite local.
+const BRAZIL_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
+const brazilDate = timestamp => BRAZIL_DAY.format(new Date(timestamp));
+const DEFAULT_TTS_DAILY_CHAR_LIMIT = 50000;
 function pacificDate(timestamp) {
   const parts = Object.fromEntries(PACIFIC_DAY.formatToParts(new Date(timestamp)).map(part => [part.type, part.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-export function createClassroomServer({ env = process.env, verifyIdentity = createMicrosoftVerifier(env), now = Date.now, audit = event => console.log(JSON.stringify(event)) } = {}) {
+export function createClassroomServer({ env = process.env, verifyIdentity = createMicrosoftVerifier(env), now = Date.now, audit = event => console.log(JSON.stringify(event)), ttsFetch = fetch } = {}) {
   const catalog = env.TEACHLI_ROOMS ? JSON.parse(env.TEACHLI_ROOMS) : DEFAULT_ROOMS;
   if (!Array.isArray(catalog) || !catalog.length || catalog.length > 100 || catalog.some(r => !/^[a-z0-9-]{1,60}$/.test(r.id) || typeof r.name !== 'string' || !r.name.trim() || r.name.length > 100 || (r.capacity !== undefined && (!Number.isInteger(r.capacity) || r.capacity < 1 || r.capacity > MAX_ROOM_CAPACITY))) || new Set(catalog.map(r => r.id)).size !== catalog.length) throw new Error('TEACHLI_ROOMS inválido.');
   const rooms = new Map(catalog.map(r => [r.id, { ...r, capacity: r.capacity ?? DEFAULT_ROOM_CAPACITY, clients: new Set(), lessonEndedAt: null, captions: [], captionChars: 0, summaryCache: null, summaryPending: null, materials: [], files: new Map(), materialBytes: 0 }]));
@@ -84,6 +89,27 @@ export function createClassroomServer({ env = process.env, verifyIdentity = crea
   const sessions = new Map();
   const attempts = new Map();
   const summaryAttempts = new Map();
+  // Áudios recentes por voz+texto: ouvir de novo não gasta créditos do serviço de voz.
+  const ttsCache = new Map();
+  const ttsAttempts = new Map();
+  let ttsCacheBytes = 0;
+  // Teto diário de caracteres enviados ao serviço de voz (0 desliga). Ao atingir, o cliente usa a voz do navegador.
+  const ttsDailyLimit = Number.isFinite(Number(env.TTS_DAILY_CHAR_LIMIT)) && env.TTS_DAILY_CHAR_LIMIT !== undefined && env.TTS_DAILY_CHAR_LIMIT !== ''
+    ? Math.max(0, Number(env.TTS_DAILY_CHAR_LIMIT)) : DEFAULT_TTS_DAILY_CHAR_LIMIT;
+  let ttsUsage = { date: brazilDate(now()), chars: 0, warned: false, exhausted: false };
+  let ttsProviderPausedUntil = 0;
+  const currentTtsUsage = () => {
+    const date = brazilDate(now());
+    if (ttsUsage.date !== date) ttsUsage = { date, chars: 0, warned: false, exhausted: false };
+    return ttsUsage;
+  };
+  const ttsStatus = () => {
+    if (!ttsConfigured(env)) return { available: false, reason: 'unconfigured' };
+    if (ttsProviderPausedUntil > now()) return { available: false, reason: 'provider' };
+    const usage = currentTtsUsage();
+    if (ttsDailyLimit && usage.chars >= ttsDailyLimit) return { available: false, reason: 'quota' };
+    return { available: true };
+  };
   let summaryDailyUsage = { date: pacificDate(now()), calls: 0 };
   const accountLogins = new Map();
   let totalMaterialBytes = 0;
@@ -228,6 +254,52 @@ export function createClassroomServer({ env = process.env, verifyIdentity = crea
         const list = [...rooms.values()].map(r => ({ id: r.id, name: r.name, capacity: r.capacity, students: [...r.clients].filter(c => c.session.role === 'aluno').length }));
         return json(req, res, 200, { rooms: list });
       }
+      if (path === '/tts/status' && req.method === 'GET') return json(req, res, 200, ttsStatus());
+      if (path === '/tts' && req.method === 'POST') {
+        const body = await readJson(req, 8192);
+        const voice = Object.hasOwn(TTS_VOICES, body?.voice) ? body.voice : DEFAULT_TTS_VOICE;
+        const text = typeof body?.text === 'string' ? body.text.trim() : '';
+        const key = `${voice}
+${text}`;
+        let audio = ttsCache.get(key);
+        if (audio) { ttsCache.delete(key); ttsCache.set(key, audio); }
+        else {
+          const status = ttsStatus();
+          if (!status.available) return json(req, res, 503, { error: 'Voz humanizada indisponível no momento.', reason: status.reason });
+          const usage = currentTtsUsage();
+          if (ttsDailyLimit && usage.chars + text.length > ttsDailyLimit) {
+            if (!usage.exhausted) { usage.exhausted = true; log('tts.quota.exhausted', { limit: ttsDailyLimit }); }
+            return json(req, res, 503, { error: 'Cota diária da voz humanizada atingida.', reason: 'quota' });
+          }
+          const limit = ttsAttempts.get(who(session.id));
+          if (limit?.until > now() && limit.count >= 60) return json(req, res, 429, { error: 'Muitas leituras seguidas. Aguarde alguns minutos.' });
+          if (!limit || limit.until <= now()) ttsAttempts.set(who(session.id), { count: 1, until: now() + 600000 });
+          else limit.count++;
+          if (ttsAttempts.size > 10000) ttsAttempts.delete(ttsAttempts.keys().next().value);
+          try {
+            audio = await synthesizeSpeech(text, voice, env, { fetchImpl: ttsFetch });
+          } catch (error) {
+            // Créditos esgotados ou limite do provedor: pausa as chamadas por 10 min em vez de insistir a cada mensagem.
+            if (error instanceof TtsError && error.status === 429) {
+              ttsProviderPausedUntil = now() + 600000;
+              log('tts.provider.limit');
+              return json(req, res, 503, { error: error.message, reason: 'provider' });
+            }
+            throw error;
+          }
+          usage.chars += text.length;
+          if (ttsDailyLimit && !usage.warned && usage.chars >= ttsDailyLimit * 0.8) {
+            usage.warned = true; log('tts.quota.warning', { used: usage.chars, limit: ttsDailyLimit });
+          }
+          ttsCache.set(key, audio); ttsCacheBytes += audio.length;
+          while (ttsCache.size > 300 || ttsCacheBytes > 30 * 1024 * 1024) {
+            const [oldest, data] = ttsCache.entries().next().value;
+            ttsCache.delete(oldest); ttsCacheBytes -= data.length;
+          }
+        }
+        res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'audio/mpeg', 'Content-Length': audio.length, 'Cache-Control': 'private, max-age=3600', 'Vary': 'Origin', ...(allowed(req) ? { 'Access-Control-Allow-Origin': req.headers.origin } : {}) });
+        return res.end(audio);
+      }
       if (path === '/lessons/summary' && req.method === 'POST') {
         if (session.role !== 'aluno') return json(req, res, 403, { error: 'Somente alunos podem gerar o resumo da aula.' });
         const body = await readJson(req, 4096);
@@ -314,7 +386,7 @@ export function createClassroomServer({ env = process.env, verifyIdentity = crea
       }
       return json(req, res, 404, { error: 'Rota não encontrada.' });
     } catch (error) {
-      if (error instanceof LessonSummaryError) return json(req, res, error.status, { error: error.message });
+      if (error instanceof LessonSummaryError || error instanceof TtsError) return json(req, res, error.status, { error: error.message });
       return json(req, res, 400, { error: 'Requisição inválida.' });
     }
   });
@@ -413,6 +485,8 @@ export function createClassroomServer({ env = process.env, verifyIdentity = crea
       client.seen.add(message.id);
       if (client.seen.size > 500) client.seen.delete(client.seen.values().next().value);
       const event = { type: message.type, id: randomUUID(), text: message.text.trim(), author: session.name, role: session.role, roomId: room.id, createdAt: now() };
+      // Voz escolhida pelo aluno para a leitura no dispositivo do professor; valores desconhecidos são descartados.
+      if (message.type === 'student.message' && typeof message.voice === 'string' && Object.hasOwn(TTS_VOICES, message.voice)) event.voice = message.voice;
       if (message.type === 'caption.final') {
         room.captions.push(event);
         room.captionChars += event.text.length;
